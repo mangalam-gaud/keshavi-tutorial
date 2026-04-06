@@ -1,0 +1,1485 @@
+/**
+ * KESHAVI TUTORIAL V4 — CRIMSON OBSIDIAN ENGINE + 19 UPGRADES
+ * Premium 3D Scroll, Analytics, FAQ, Pricing, PWA, Newsletter, Referrals & More
+ */
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Core Features
+    initPageIdentity();
+    initSeoMetadata();
+    initPageEntranceTuning();
+    initPreloader();
+    initEnquiryCTA();
+    initQuickContactCTA();
+    initThemeSystem();
+    init3DScrollReveal();
+    initNavScrollSpy();
+    initNavbarShrink();
+    initStatsCounter();
+    initTiltCards();
+    initSmoothScroll();
+    initScrollProgress();
+    initTypingAnimation();
+    initGalleryFolderBrowser();
+    initMouseBgAnimation();
+    
+    // NEW: 19 Upgrade Features
+    initGoogleAnalytics();
+    initServiceWorker();
+    initLazyLoadingImages();
+    initFAQAccordion();
+    initCourseComparison();
+    initExitIntentModal();
+    initNewsletterPopup();
+    initReferralTracking();
+    initPWAPrompt();
+});
+
+/* ================================================
+   0. PAGE IDENTITY (for page-tuned transitions)
+   ================================================ */
+function initPageIdentity() {
+    const file = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    const pageMap = {
+        'index.html': 'home',
+        'about.html': 'about',
+        'courses.html': 'courses',
+        'faculty.html': 'faculty',
+        'gallery.html': 'gallery',
+        'contact.html': 'contact'
+    };
+    const page = pageMap[file] || 'home';
+    document.body.classList.add(`page-${page}`);
+}
+
+/* ================================================
+   0.1 SEO METADATA NORMALIZATION
+   ================================================ */
+function initSeoMetadata() {
+    const canonical = document.querySelector('link[rel="canonical"]');
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    const absoluteUrl = window.location.href;
+
+    if (canonical) {
+        canonical.setAttribute('href', absoluteUrl);
+    }
+
+    if (ogUrl) {
+        ogUrl.setAttribute('content', absoluteUrl);
+    }
+
+    document.querySelectorAll('script[type="application/ld+json"]').forEach((scriptNode) => {
+        try {
+            const data = JSON.parse(scriptNode.textContent || '{}');
+
+            if (data && typeof data === 'object' && typeof data.url === 'string') {
+                data.url = absoluteUrl;
+                scriptNode.textContent = JSON.stringify(data, null, 4);
+            }
+        } catch (err) {
+            // Ignore invalid JSON-LD blocks.
+        }
+    });
+}
+
+/* ================================================
+   PAGE ENTRANCE TUNING
+   ================================================ */
+function initPageEntranceTuning() {
+    const page = Array.from(document.body.classList).find(cls => cls.startsWith('page-')) || 'page-home';
+    const revealNodes = document.querySelectorAll('.reveal-3d');
+
+    revealNodes.forEach((node, idx) => {
+        const base = page === 'page-home' ? 0.02 : 0.05;
+        node.style.transitionDelay = `${Math.min(0.55, idx * base)}s`;
+    });
+}
+
+/* ================================================
+   PRELOADER WITH LOGO REVEAL
+   ================================================ */
+function initPreloader() {
+    document.body.classList.add('preload-lock');
+
+    const preloader = document.createElement('div');
+    preloader.className = 'site-preloader';
+    preloader.innerHTML = `
+        <div class="preloader-logo-wrap">
+            <img class="preloader-logo" src="../images/logo.png" alt="Keshavi Tutorial">
+        </div>
+        <div class="preloader-progress" aria-hidden="true"></div>
+        <div class="preloader-skeleton" aria-hidden="true">
+            <span class="skeleton-line skeleton-line-lg"></span>
+            <span class="skeleton-line skeleton-line-md"></span>
+            <div class="skeleton-mini-grid">
+                <span class="skeleton-mini-card"></span>
+                <span class="skeleton-mini-card"></span>
+                <span class="skeleton-mini-card"></span>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(preloader);
+
+    const hide = () => {
+        preloader.classList.add('is-hidden');
+        document.body.classList.remove('preload-lock');
+        setTimeout(() => {
+            if (preloader.parentNode) {
+                preloader.parentNode.removeChild(preloader);
+            }
+        }, 700);
+    };
+
+    if (document.readyState === 'complete') {
+        setTimeout(hide, 600);
+    } else {
+        window.addEventListener('load', () => setTimeout(hide, 600), { once: true });
+        setTimeout(hide, 2200);
+    }
+}
+
+/* ================================================
+   ENQUIRY CTA (Google Form Link)
+   ================================================ */
+function initEnquiryCTA() {
+    // Replace this with your live Google Form link.
+    const formUrl = 'https://forms.gle/pFbVf3nUe9aiRQYaA';
+
+    const enquiry = document.createElement('a');
+    enquiry.className = 'enquiry-fab';
+    enquiry.href = formUrl;
+    enquiry.target = '_blank';
+    enquiry.rel = 'noopener';
+    enquiry.setAttribute('aria-label', 'Open enquiry form');
+    enquiry.innerHTML = '<span class="enquiry-fab-icon">📝</span><span class="enquiry-fab-text">Enquiry</span>';
+
+    enquiry.addEventListener('click', () => {
+        const key = 'keshavi-contact-metrics';
+        const today = new Date().toISOString().slice(0, 10);
+        let metrics = {};
+
+        try {
+            metrics = JSON.parse(localStorage.getItem(key) || '{}');
+        } catch (err) {
+            metrics = {};
+        }
+
+        if (!metrics[today]) {
+            metrics[today] = { whatsapp: 0, call: 0, enquiry: 0 };
+        }
+
+        if (typeof metrics[today].enquiry !== 'number') {
+            metrics[today].enquiry = 0;
+        }
+
+        metrics[today].enquiry += 1;
+        localStorage.setItem(key, JSON.stringify(metrics));
+        trackEvent('enquiry', 'click');
+    });
+
+    document.body.appendChild(enquiry);
+}
+
+/* ================================================
+   FLOATING QUICK-CONTACT CTA
+   ================================================ */
+function initQuickContactCTA() {
+    const phone = '918779756160';
+    const message = encodeURIComponent('Hello Keshavi Tutorial, I want details about admissions and fee structure.');
+    const wrapper = document.createElement('div');
+    wrapper.className = 'quick-contact';
+
+    wrapper.innerHTML = `
+        <a class="quick-contact-link whatsapp" data-channel="whatsapp" href="https://wa.me/${phone}?text=${message}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp" title="WhatsApp">💬</a>
+        <a class="quick-contact-link call" data-channel="call" href="tel:+${phone}" aria-label="Call us" title="Call">📞</a>
+    `;
+
+    document.body.appendChild(wrapper);
+
+    wrapper.querySelectorAll('[data-channel]').forEach(link => {
+        link.addEventListener('click', () => {
+            trackContactEvent(link.getAttribute('data-channel'));
+        });
+    });
+}
+
+function trackContactEvent(channel) {
+    const key = 'keshavi-contact-metrics';
+    const today = new Date().toISOString().slice(0, 10);
+
+    let metrics = {};
+    try {
+        metrics = JSON.parse(localStorage.getItem(key) || '{}');
+    } catch (err) {
+        metrics = {};
+    }
+
+    if (!metrics[today]) {
+        metrics[today] = { whatsapp: 0, call: 0, enquiry: 0 };
+    }
+
+    if (channel === 'whatsapp' || channel === 'call') {
+        metrics[today][channel] += 1;
+    }
+
+    localStorage.setItem(key, JSON.stringify(metrics));
+    trackEvent(channel, 'click');
+}
+
+/* ================================================
+   1. DARK / LIGHT THEME SYSTEM
+   - Defaults to system preference
+   - Persists choice in localStorage
+   ================================================ */
+function initThemeSystem() {
+    const root = document.documentElement;
+    const desktopBtn = document.getElementById('themeToggleDesktop');
+    const mobileBtn = document.getElementById('themeToggleMobile');
+    const STORAGE_KEY = 'keshavi-theme';
+
+    // Determine initial theme
+    const stored = localStorage.getItem(STORAGE_KEY);
+    let theme;
+
+    if (stored) {
+        theme = stored;
+    } else {
+        // System preference
+        theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+
+    applyTheme(theme, false);
+
+    // Listen for system preference changes (only if no stored preference)
+    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+        if (!localStorage.getItem(STORAGE_KEY)) {
+            applyTheme(e.matches ? 'light' : 'dark', true);
+        }
+    });
+
+    function toggle() {
+        const current = root.getAttribute('data-theme') || 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        localStorage.setItem(STORAGE_KEY, next);
+        applyTheme(next, true);
+    }
+
+    function applyTheme(mode, animate) {
+        if (animate) {
+            root.classList.add('theme-transition');
+            setTimeout(() => root.classList.remove('theme-transition'), 500);
+        }
+        root.setAttribute('data-theme', mode);
+    }
+
+    if (desktopBtn) desktopBtn.addEventListener('click', toggle);
+    if (mobileBtn) mobileBtn.addEventListener('click', toggle);
+}
+
+/* ================================================
+   2. 3D SCROLL REVEAL ENGINE
+   - IntersectionObserver-based
+   - Adds .revealed class when elements enter viewport
+   - Elements scroll out and back in with 3D transforms
+   ================================================ */
+function init3DScrollReveal() {
+    const elements = document.querySelectorAll('.reveal-3d');
+
+    if (!elements.length) return;
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('revealed');
+            } else {
+                // Only re-hide if element is below viewport (scrolling down towards it again)
+                const rect = entry.boundingClientRect;
+                if (rect.top > 0) {
+                    entry.target.classList.remove('revealed');
+                }
+            }
+        });
+    }, {
+        threshold: 0.08,
+        rootMargin: '0px 0px -40px 0px'
+    });
+
+    elements.forEach(el => observer.observe(el));
+}
+
+/* ================================================
+   3. NAVIGATION SCROLL SPY
+   - Highlights active section in both desktop and mobile nav
+   ================================================ */
+function initNavScrollSpy() {
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('[data-nav]');
+
+    if (!sections.length || !navLinks.length) return;
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const id = entry.target.getAttribute('id');
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    const href = link.getAttribute('href');
+                    if (href === `#${id}`) {
+                        link.classList.add('active');
+                    }
+                });
+            }
+        });
+    }, {
+        threshold: 0.3,
+        rootMargin: '-80px 0px -50% 0px'
+    });
+
+    sections.forEach(section => observer.observe(section));
+}
+
+/* ================================================
+   4. NAVBAR SHRINK ON SCROLL
+   ================================================ */
+function initNavbarShrink() {
+    const nav = document.getElementById('navDesktop');
+    if (!nav) return;
+
+    let ticking = false;
+
+    window.addEventListener('scroll', () => {
+        if (!ticking) {
+            requestAnimationFrame(() => {
+                if (window.scrollY > 80) {
+                    nav.classList.add('scrolled');
+                } else {
+                    nav.classList.remove('scrolled');
+                }
+                ticking = false;
+            });
+            ticking = true;
+        }
+    });
+}
+
+/* ================================================
+   5. STATS COUNTER ANIMATION
+   - Counts up when visible
+   ================================================ */
+function initStatsCounter() {
+    const counters = document.querySelectorAll('[data-count]');
+
+    if (!counters.length) return;
+
+    let animated = false;
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting && !animated) {
+                animated = true;
+                counters.forEach(counter => {
+                    const target = parseInt(counter.getAttribute('data-count'), 10);
+                    animateCounter(counter, target);
+                });
+            }
+        });
+    }, { threshold: 0.3 });
+
+    counters.forEach(counter => observer.observe(counter));
+}
+
+function animateCounter(el, target) {
+    const duration = 2000;
+    const startTime = performance.now();
+
+    function update(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        // Ease out cubic
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = Math.floor(eased * target);
+
+        el.textContent = current.toLocaleString() + (target >= 100 ? '+' : '+');
+
+        if (progress < 1) {
+            requestAnimationFrame(update);
+        } else {
+            el.textContent = target.toLocaleString() + '+';
+        }
+    }
+
+    requestAnimationFrame(update);
+}
+
+/* ================================================
+   7. 3D TILT CARDS (Mouse follow)
+   - Subtle 3D perspective tilt on hover
+   ================================================ */
+function initTiltCards() {
+    const cards = document.querySelectorAll('.tilt-card');
+
+    cards.forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = ((y - centerY) / centerY) * -6;
+            const rotateY = ((x - centerX) / centerX) * 6;
+
+            card.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-8px) scale(1.01)`;
+        });
+
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1)';
+        });
+    });
+}
+
+/* ================================================
+   8. SMOOTH SCROLL FOR ANCHOR LINKS
+   ================================================ */
+function initSmoothScroll() {
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', (e) => {
+            e.preventDefault();
+            const target = document.querySelector(anchor.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
+        });
+    });
+}
+
+/* ================================================
+   9. SCROLL PROGRESS BAR
+   ================================================ */
+function initScrollProgress() {
+    const progress = document.getElementById('scrollProgress');
+    if (!progress) return;
+
+    const onScroll = () => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+        progress.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+}
+
+/* ================================================
+   10. HERO TYPING ACCENT
+   ================================================ */
+function initTypingAnimation() {
+    const target = document.getElementById('typingTarget');
+    if (!target) return;
+
+    const word = 'Redefined.';
+    target.textContent = '';
+
+    let i = 0;
+    const type = () => {
+        if (i <= word.length) {
+            target.textContent = word.slice(0, i);
+            i += 1;
+            setTimeout(type, 90);
+        }
+    };
+
+    type();
+}
+
+/* ================================================
+   MOUSE-FOLLOW BACKGROUND SPOTLIGHT
+   ================================================ */
+function initMouseBgAnimation() {
+    const spotlight = document.querySelector('.mouse-bg-spotlight');
+    if (!spotlight) return;
+
+    let rafId = null;
+    let targetX = '50%';
+    let targetY = '35%';
+
+    const applyPosition = () => {
+        spotlight.style.setProperty('--mouse-x', targetX);
+        spotlight.style.setProperty('--mouse-y', targetY);
+        rafId = null;
+    };
+
+    const onMove = (event) => {
+        const x = (event.clientX / window.innerWidth) * 100;
+        const y = (event.clientY / window.innerHeight) * 100;
+
+        targetX = `${x.toFixed(2)}%`;
+        targetY = `${y.toFixed(2)}%`;
+
+        if (rafId === null) {
+            rafId = window.requestAnimationFrame(applyPosition);
+        }
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerleave', () => {
+        targetX = '50%';
+        targetY = '35%';
+        if (rafId === null) {
+            rafId = window.requestAnimationFrame(applyPosition);
+        }
+    }, { passive: true });
+
+    applyPosition();
+}
+
+/* ================================================
+   11. FOLDER-STYLE GALLERY BROWSER
+   - Click folder -> subfolder -> image thumbnails
+   - Leaf folders read images from JSON manifests
+   ================================================ */
+async function initGalleryFolderBrowser() {
+    const galleryView = document.getElementById('galleryView');
+    const breadcrumb = document.getElementById('breadcrumb');
+    const collectionsEl = document.getElementById('galleryCollections');
+    const backBtn = document.getElementById('galleryBackBtn');
+    const homeBtn = document.getElementById('galleryHomeBtn');
+    const nodeInfo = document.getElementById('galleryNodeInfo');
+    if (!galleryView || !breadcrumb) return;
+
+    const root = {
+        name: 'Gallery',
+        icon: '🏠',
+        type: 'folder',
+        children: [
+            {
+                name: 'Classrooms',
+                icon: '🏫',
+                type: 'folder',
+                preview: '../images/classroom/poisar/image1.jpeg',
+                children: [
+                    {
+                        name: 'Poisar',
+                        icon: '📂',
+                        type: 'leaf-inline',
+                        preview: '../images/classroom/poisar/image1.jpeg',
+                        images: [
+                            '../images/classroom/poisar/image1.jpeg',
+                            '../images/classroom/poisar/image2.jpeg',
+                            '../images/classroom/poisar/image3.jpeg',
+                            '../images/classroom/poisar/image4.jpeg',
+                            '../images/classroom/poisar/image5.jpeg',
+                            '../images/classroom/poisar/image6.jpeg'
+                        ]
+                    },
+                    {
+                        name: 'Thakur Village',
+                        icon: '📂',
+                        type: 'leaf-inline',
+                        images: [
+                            '../images/classroom/thakur-village/image1.jpeg',
+                            '../images/classroom/thakur-village/image2.jpeg'
+                        ]
+                    },
+                    {
+                        name: 'Andheri',
+                        icon: '📂',
+                        type: 'leaf-inline',
+                        comingSoon: true,
+                        images: [
+                        ]
+                    }
+                ]
+            },
+            {
+                name: 'Students',
+                icon: '🎓',
+                type: 'folder',
+                preview: '../images/students/class10/image1.jpeg',
+                children: [
+                    {
+                        name: 'Class 10',
+                        icon: '📂',
+                        type: 'leaf-inline',
+                        images: [
+                            '../images/students/class10/image1.jpeg',
+                            '../images/students/class10/image2.jpeg',
+                            '../images/students/class10/image3.jpeg',
+                            '../images/students/class10/image4.jpeg',
+                            '../images/students/class10/image5.jpeg',
+                            '../images/students/class10/image6.jpeg',
+                            '../images/students/class10/image7.jpeg'
+                        ]
+                    },
+                    {
+                        name: 'Class 12',
+                        icon: '📂',
+                        type: 'leaf-inline',
+                        preview: '../images/students/class12/image1.jpeg',
+                        images: [
+                            '../images/students/class12/image1.jpeg',
+                            '../images/students/class12/image2.jpeg',
+                            '../images/students/class12/image3.jpeg'
+                        ]
+                    },
+                    {
+                        name: 'Others',
+                        icon: '📂',
+                        type: 'leaf-inline',
+                        images: [
+                            '../images/students/others/image1.jpeg',
+                            '../images/students/others/image2.jpeg',
+                            '../images/students/others/image3.jpeg',
+                            '../images/students/others/image4.jpeg',
+                            '../images/students/others/image5.jpeg'
+                        ]
+                    }
+                ]
+            },
+            {
+                name: 'Events',
+                icon: '🎉',
+                type: 'folder',
+                preview: '../images/events/drawingcomp1/image1.jpeg',
+                children: [
+                    {
+                        name: 'Drawing Competition 1',
+                        icon: '📂',
+                        type: 'leaf-inline',
+                        preview: '../images/events/drawingcomp1/image1.jpeg',
+                        images: [
+                            '../images/events/drawingcomp1/image1.jpeg',
+                            '../images/events/drawingcomp1/image2.jpeg',
+                            '../images/events/drawingcomp1/image3.jpeg',
+                            '../images/events/drawingcomp1/image4.jpeg',
+                            '../images/events/drawingcomp1/image5.jpeg',
+                            '../images/events/drawingcomp1/image6.jpeg',
+                            '../images/events/drawingcomp1/image7.jpeg',
+                            '../images/events/drawingcomp1/image8.jpeg',
+                            '../images/events/drawingcomp1/image9.jpeg',
+                            '../images/events/drawingcomp1/image10.jpeg',
+                            '../images/events/drawingcomp1/image11.jpeg',
+                            '../images/events/drawingcomp1/image12.jpeg'
+                        ]
+                    },
+                    {
+                        name: 'Drawing Competition 2',
+                        icon: '📂',
+                        type: 'leaf-inline',
+                        preview: '../images/events/drawingcomp2/image1.jpeg',
+                        images: [
+                            '../images/events/drawingcomp2/image1.jpeg',
+                            '../images/events/drawingcomp2/image2.jpeg',
+                            '../images/events/drawingcomp2/image3.jpeg',
+                            '../images/events/drawingcomp2/image4.jpeg'
+                        ]
+                    },
+                    {
+                        name: 'Farewell 2026',
+                        icon: '📂',
+                        type: 'leaf-inline',
+                        preview: '../images/events/farewell2026/image1.jpeg',
+                        images: [
+                            '../images/events/farewell2026/image1.jpeg',
+                            '../images/events/farewell2026/image2.jpeg',
+                            '../images/events/farewell2026/image3.jpeg',
+                            '../images/events/farewell2026/image4.jpeg',
+                            '../images/events/farewell2026/image5.jpeg',
+                            '../images/events/farewell2026/image6.jpeg'
+                        ]
+                    },
+                    {
+                        name: 'Food Festival',
+                        icon: '📂',
+                        type: 'leaf-inline',
+                        preview: '../images/events/foodfestival/image1.jpeg',
+                        images: [
+                            '../images/events/foodfestival/image1.jpeg',
+                            '../images/events/foodfestival/image2.jpeg',
+                            '../images/events/foodfestival/image3.jpeg',
+                            '../images/events/foodfestival/image4.jpeg'
+                        ]
+                    }
+                ]
+            }
+        ]
+    };
+
+    let currentPath = [root];
+    let currentImages = [];
+    let currentIndex = -1;
+    let touchStartX = 0;
+
+    async function getLeafImages(node) {
+        if (node.type === 'leaf-inline') return node.images || [];
+        return [];
+    }
+
+    async function getFolderPreview(node) {
+        if (!node) return '';
+
+        if (node.type === 'leaf-inline' || node.type === 'leaf') {
+            const images = await getLeafImages(node);
+            return images[0] || '';
+        }
+
+        if (node.type === 'folder' && Array.isArray(node.children)) {
+            for (const child of node.children) {
+                const preview = await getFolderPreview(child);
+                if (preview) return preview;
+            }
+        }
+
+        return '';
+    }
+
+    async function getNodeImageCount(node) {
+        if (!node) return 0;
+
+        if (node.type === 'leaf-inline' || node.type === 'leaf') {
+            const images = await getLeafImages(node);
+            return images.length;
+        }
+
+        if (node.type === 'folder' && Array.isArray(node.children)) {
+            let total = 0;
+            for (const child of node.children) {
+                total += await getNodeImageCount(child);
+            }
+            return total;
+        }
+
+        return 0;
+    }
+
+    function renderBreadcrumb() {
+        const visiblePath = currentPath.slice(1);
+        const crumbParts = [];
+        const hasVisiblePath = visiblePath.length > 0;
+
+        if (hasVisiblePath) {
+            crumbParts.push('<button class="gx-crumb-btn" data-crumb="0">Collections</button>');
+            crumbParts.push('<span class="crumb-sep">›</span>');
+        } else {
+            crumbParts.push('<span class="gx-crumb-current">Collections</span>');
+        }
+
+        visiblePath.forEach((node, idx) => {
+            const isLast = idx === visiblePath.length - 1;
+            const actualIndex = idx + 1;
+            const label = `${node.icon || '📁'} ${node.name}`;
+
+            if (isLast) {
+                crumbParts.push(`<span class="gx-crumb-current">${label}</span>`);
+            } else {
+                crumbParts.push(`<button class="gx-crumb-btn" data-crumb="${actualIndex}">${label}</button>`);
+                crumbParts.push('<span class="crumb-sep">›</span>');
+            }
+        });
+
+        breadcrumb.innerHTML = crumbParts.join('');
+
+        breadcrumb.querySelectorAll('[data-crumb]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const i = Number(btn.getAttribute('data-crumb'));
+                currentPath = currentPath.slice(0, i + 1);
+                render();
+            });
+        });
+    }
+
+    function renderExplorerTools(summaryText) {
+        if (homeBtn) {
+            homeBtn.disabled = currentPath.length <= 1;
+        }
+        if (backBtn) {
+            backBtn.disabled = currentPath.length <= 1;
+        }
+        if (nodeInfo) {
+            nodeInfo.textContent = summaryText || 'Ready';
+        }
+    }
+
+    function renderCollections() {
+        if (!collectionsEl) return;
+        const activeRoot = currentPath[1] ? currentPath[1].name : '';
+        collectionsEl.innerHTML = (root.children || [])
+            .map((folder) => {
+                const isActive = activeRoot === folder.name;
+                return `<button class="gx-chip ${isActive ? 'active' : ''}" data-collection="${folder.name}">${folder.name}</button>`;
+            })
+            .join('');
+
+        collectionsEl.querySelectorAll('[data-collection]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const name = btn.getAttribute('data-collection');
+                const next = root.children.find((item) => item.name === name);
+                if (!next) return;
+                currentPath = [root, next];
+                render();
+            });
+        });
+    }
+
+    async function render() {
+        const current = currentPath[currentPath.length - 1];
+        renderBreadcrumb();
+        renderCollections();
+
+        if (current.type === 'leaf' || current.type === 'leaf-inline') {
+            const images = await getLeafImages(current);
+            currentImages = images;
+            galleryView.innerHTML = images.length
+                ? images.map((src, idx) => `
+                    <div class="gallery-thumb reveal-3d" data-index="${idx}" data-image="${src}">
+                        <img src="${src}" alt="Gallery image" loading="lazy" decoding="async">
+                    </div>`).join('')
+                : `<div class="glass-card" style="padding:1rem;">No images found in this folder.</div>`;
+
+            galleryView.querySelectorAll('[data-image]').forEach(el => {
+                el.addEventListener('click', () => {
+                    const idx = Number(el.getAttribute('data-index'));
+                    openLightboxByIndex(idx);
+                });
+            });
+
+            renderExplorerTools(`${images.length} ${images.length === 1 ? 'image' : 'images'} in ${current.name}`);
+        } else {
+            currentImages = [];
+            currentIndex = -1;
+            const folders = current.children || [];
+            const folderCardsRaw = await Promise.all(
+                folders.map(async (folder) => {
+                    const imageCount = await getNodeImageCount(folder);
+                    if (!imageCount && !folder.comingSoon) {
+                        return '';
+                    }
+                    const preview = folder.preview || await getFolderPreview(folder);
+                    const comingSoonLabel = folder.comingSoon
+                        ? '<div class="gx-folder-soon">Images coming soon</div>'
+                        : '';
+                    return `
+                <div class="gx-folder-card reveal-3d" data-folder="${folder.name}">
+                    <div class="gx-folder-cover">
+                        ${preview
+                            ? `<img src="${preview}" alt="${folder.name} preview" loading="lazy" decoding="async">`
+                            : `<div class="gx-folder-cover-empty">${folder.name}</div>`}
+                    </div>
+                    <div class="gx-folder-title">${folder.name}</div>
+                    ${comingSoonLabel}
+                </div>`;
+                })
+            );
+
+            const folderCards = folderCardsRaw.filter(Boolean);
+
+            galleryView.innerHTML = folderCards.join('');
+
+            renderExplorerTools(`${folderCards.length} ${folderCards.length === 1 ? 'folder' : 'folders'} in ${current.name === 'Gallery' ? 'Collections' : current.name}`);
+
+            galleryView.querySelectorAll('[data-folder]').forEach(el => {
+                el.addEventListener('click', () => {
+                    const name = el.getAttribute('data-folder');
+                    const next = folders.find(item => item.name === name);
+                    if (!next) return;
+                    currentPath.push(next);
+                    render();
+                });
+            });
+        }
+
+        galleryView.querySelectorAll('.reveal-3d').forEach((node, idx) => {
+            setTimeout(() => node.classList.add('revealed'), idx * 40);
+        });
+    }
+
+    function openLightboxByIndex(index) {
+        if (!currentImages.length) return;
+        currentIndex = Math.max(0, Math.min(currentImages.length - 1, index));
+        openLightbox(currentImages[currentIndex]);
+    }
+
+    function openLightbox(src) {
+        const lb = document.getElementById('lightbox');
+        const img = document.getElementById('lightboxImg');
+        if (!lb || !img) return;
+        img.src = src;
+        lb.classList.add('active');
+    }
+
+    function showNext() {
+        if (!currentImages.length) return;
+        currentIndex = (currentIndex + 1) % currentImages.length;
+        openLightbox(currentImages[currentIndex]);
+    }
+
+    function showPrev() {
+        if (!currentImages.length) return;
+        currentIndex = (currentIndex - 1 + currentImages.length) % currentImages.length;
+        openLightbox(currentImages[currentIndex]);
+    }
+
+    const closeBtn = document.getElementById('lightboxClose');
+    const prevBtn = document.getElementById('lightboxPrev');
+    const nextBtn = document.getElementById('lightboxNext');
+    const lb = document.getElementById('lightbox');
+
+    if (homeBtn) {
+        homeBtn.addEventListener('click', () => {
+            currentPath = [root];
+            render();
+        });
+    }
+
+    if (backBtn) {
+        backBtn.addEventListener('click', () => {
+            if (currentPath.length <= 1) return;
+            currentPath = currentPath.slice(0, -1);
+            render();
+        });
+    }
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => lb && lb.classList.remove('active'));
+    }
+
+    if (prevBtn) {
+        prevBtn.addEventListener('click', showPrev);
+    }
+
+    if (nextBtn) {
+        nextBtn.addEventListener('click', showNext);
+    }
+
+    if (lb) {
+        lb.addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) {
+                e.currentTarget.classList.remove('active');
+            }
+        });
+
+        lb.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].clientX;
+        }, { passive: true });
+
+        lb.addEventListener('touchend', (e) => {
+            const endX = e.changedTouches[0].clientX;
+            const delta = endX - touchStartX;
+            if (Math.abs(delta) < 40) return;
+            if (delta < 0) showNext();
+            if (delta > 0) showPrev();
+        }, { passive: true });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        const active = lb && lb.classList.contains('active');
+        if (!active) return;
+        if (e.key === 'ArrowRight') showNext();
+        if (e.key === 'ArrowLeft') showPrev();
+        if (e.key === 'Escape') lb.classList.remove('active');
+    });
+
+    render();
+}
+
+/* ====================================================                   === NEW FEATURES: 19 UPGRADES ===
+   ==================================================== */
+
+/* 12. GOOGLE ANALYTICS */
+function initGoogleAnalytics() {
+    // GA tracking: stores pageview and events in localStorage for analysis
+    const trackingKey = 'keshavi-analytics';
+    const today = new Date().toISOString().slice(0, 10);
+    
+    let analytics = {};
+    try {
+        analytics = JSON.parse(localStorage.getItem(trackingKey) || '{}');
+    } catch (err) {
+        analytics = {};
+    }
+
+    if (!analytics[today]) {
+        analytics[today] = { pageviews: 0, events: {} };
+    }
+
+    analytics[today].pageviews = (analytics[today].pageviews || 0) + 1;
+    localStorage.setItem(trackingKey, JSON.stringify(analytics));
+
+    const gaMeta = document.querySelector('meta[name="ga-measurement-id"]');
+    const gaId = gaMeta ? gaMeta.getAttribute('content').trim() : '';
+    const validGaId = /^G-[A-Z0-9]+$/.test(gaId);
+
+    // Bootstrap GA only when a real measurement ID is provided in page metadata.
+    if (validGaId && typeof window.gtag !== 'function') {
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function(){ window.dataLayer.push(arguments); };
+        const gaScript = document.createElement('script');
+        gaScript.async = true;
+        gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${gaId}`;
+        document.head.appendChild(gaScript);
+
+        window.gtag('js', new Date());
+        window.gtag('config', gaId);
+    }
+
+    // Pageview is already tracked by gtag('config') in each page.
+}
+
+function trackEvent(action, label) {
+    const trackingKey = 'keshavi-analytics';
+    const today = new Date().toISOString().slice(0, 10);
+    
+    let analytics = {};
+    try {
+        analytics = JSON.parse(localStorage.getItem(trackingKey) || '{}');
+    } catch (err) {
+        analytics = {};
+    }
+
+    if (!analytics[today]) {
+        analytics[today] = { pageviews: 0, events: {} };
+    }
+
+    if (!analytics[today].events[action]) {
+        analytics[today].events[action] = 0;
+    }
+
+    analytics[today].events[action]++;
+    localStorage.setItem(trackingKey, JSON.stringify(analytics));
+
+    if (typeof window.gtag === 'function') {
+        window.gtag('event', action, {
+            event_category: 'engagement',
+            event_label: label || ''
+        });
+    }
+}
+
+function initServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('../service-worker.js', {
+            updateViaCache: 'none'
+        }).catch((error) => {
+            console.warn('Service worker registration failed:', error);
+        });
+    }, { once: true });
+}
+
+/* 13. LAZY LOADING IMAGES */
+function initLazyLoadingImages() {
+    const allImages = document.querySelectorAll('img');
+    allImages.forEach((img) => {
+        if (!img.hasAttribute('loading')) {
+            img.setAttribute('loading', 'lazy');
+        }
+        if (!img.hasAttribute('decoding')) {
+            img.setAttribute('decoding', 'async');
+        }
+    });
+
+    if (!('IntersectionObserver' in window)) return;
+
+    const lazyImages = document.querySelectorAll('img[data-src]');
+
+    const imageObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const img = entry.target;
+                img.src = img.getAttribute('data-src');
+                img.removeAttribute('data-src');
+                imageObserver.unobserve(img);
+            }
+        });
+    });
+
+    lazyImages.forEach(img => imageObserver.observe(img));
+}
+
+/* 14. FAQ ACCORDION */
+function initFAQAccordion() {
+    const faqItems = document.querySelectorAll('.faq-item');
+
+    faqItems.forEach((item, index) => {
+        const trigger = item.querySelector('.faq-trigger');
+        const content = item.querySelector('.faq-content');
+        
+        if (!trigger || !content) return;
+
+        const contentId = `faq-content-${index + 1}`;
+        const triggerId = `faq-trigger-${index + 1}`;
+        trigger.id = triggerId;
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.setAttribute('aria-controls', contentId);
+        content.id = contentId;
+        content.setAttribute('role', 'region');
+        content.setAttribute('aria-labelledby', triggerId);
+
+        trigger.addEventListener('click', () => {
+            const isActive = item.classList.contains('active');
+            
+            // Close all other FAQs
+            faqItems.forEach(otherItem => {
+                if (otherItem !== item) {
+                    otherItem.classList.remove('active');
+                    const otherContent = otherItem.querySelector('.faq-content');
+                    const otherTrigger = otherItem.querySelector('.faq-trigger');
+                    if (otherContent) {
+                        otherContent.style.maxHeight = '0px';
+                    }
+                    if (otherTrigger) {
+                        otherTrigger.setAttribute('aria-expanded', 'false');
+                    }
+                }
+            });
+
+            // Toggle current
+            if (isActive) {
+                item.classList.remove('active');
+                content.style.maxHeight = '0px';
+                trigger.setAttribute('aria-expanded', 'false');
+            } else {
+                item.classList.add('active');
+                content.style.maxHeight = content.scrollHeight + 'px';
+                trigger.setAttribute('aria-expanded', 'true');
+            }
+
+            trackEvent('faq', 'toggle');
+        });
+    });
+}
+
+/* 15. PRICING CALCULATOR */
+/* 16. COURSE COMPARISON TABLE */
+function initCourseComparison() {
+    const comparisonBox = document.getElementById('courseComparison');
+    if (!comparisonBox) return;
+
+    const checkboxes = comparisonBox.querySelectorAll('input[type="checkbox"]');
+    const comparisonResult = comparisonBox.querySelector('.comparison-result');
+
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', () => {
+            const selected = Array.from(checkboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+
+            if (selected.length === 0) {
+                if (comparisonResult) {
+                    comparisonResult.innerHTML = '<p>Select courses to compare</p>';
+                }
+                return;
+            }
+
+            // Build comparison table
+            const courseData = {
+                'jkg-4': {
+                    name: 'Junior KG - Class 4',
+                    schedule: 'Full Academic Year',
+                    boardFocus: 'Foundation (All Boards)',
+                    mediums: 'English, Hindi, Semi-English',
+                    track: 'Early Learning Foundation'
+                },
+                '5-8': {
+                    name: 'Class 5 - Class 8',
+                    schedule: 'Full Academic Year',
+                    boardFocus: 'State Board + CBSE + ICSE',
+                    mediums: 'English, Hindi, Semi-English',
+                    track: 'Middle School Strong Base'
+                },
+                '9-10': {
+                    name: 'Class 9 - Class 10',
+                    schedule: 'June-March Cycle',
+                    boardFocus: 'Maharashtra SSC Major Focus',
+                    mediums: 'English, Hindi, Semi-English',
+                    track: 'Board Exam Intensive'
+                },
+                '11-12-it': {
+                    name: '11-12 Commerce (With IT)',
+                    schedule: '2-Year Structured Path',
+                    boardFocus: 'Maharashtra HSC Major Focus',
+                    mediums: 'English, Hindi, Semi-English',
+                    track: 'Commerce + IT'
+                },
+                '11-12-core': {
+                    name: '11-12 Commerce (Without IT)',
+                    schedule: '2-Year Structured Path',
+                    boardFocus: 'Maharashtra HSC Major Focus',
+                    mediums: 'English, Hindi, Semi-English',
+                    track: 'Core Commerce'
+                }
+            };
+
+            let html = '<table class="comparison-table"><tr><th>Feature</th>';
+            selected.forEach(courseId => {
+                html += `<th>${courseData[courseId]?.name || courseId}</th>`;
+            });
+            html += '</tr>';
+
+            html += '<tr><td>Schedule</td>';
+            selected.forEach(courseId => {
+                html += `<td>${courseData[courseId]?.schedule || '-'}</td>`;
+            });
+            html += '</tr>';
+
+            html += '<tr><td>Board Focus</td>';
+            selected.forEach(courseId => {
+                html += `<td>${courseData[courseId]?.boardFocus || '-'}</td>`;
+            });
+            html += '</tr>';
+
+            html += '<tr><td>Mediums</td>';
+            selected.forEach(courseId => {
+                html += `<td>${courseData[courseId]?.mediums || '-'}</td>`;
+            });
+            html += '</tr>';
+
+            html += '<tr><td>Program Track</td>';
+            selected.forEach(courseId => {
+                html += `<td>${courseData[courseId]?.track || '-'}</td>`;
+            });
+            html += '</tr></table>';
+
+            if (comparisonResult) {
+                comparisonResult.innerHTML = html;
+            }
+
+            trackEvent('course-comparison', 'compare');
+        });
+    });
+}
+
+/* 17. EXIT INTENT MODAL */
+function initExitIntentModal() {
+    let shown = false;
+
+    document.addEventListener('mouseout', (e) => {
+        if (shown) return;
+        if (e.clientY > 10) return; // Only trigger near top
+        
+        shown = true;
+        showExitModal();
+    });
+
+    function showExitModal() {
+        const modalHtml = `
+            <div class="exit-modal-overlay" id="exitModal">
+                <div class="exit-modal-content glass-card">
+                    <button class="exit-modal-close" aria-label="Close">✕</button>
+                    <h2>Wait! Special Offer Inside!</h2>
+                    <p>Join 1000+ successful students. Get <strong>10% OFF</strong> on your first month.</p>
+                    <p style="font-size: 0.9em; opacity: 0.8;">Use code: <strong>KESHAVI10</strong></p>
+                    <button class="exit-modal-btn primary" onclick="window.location.href='courses.html'">Explore Courses</button>
+                    <button class="exit-modal-btn secondary" onclick="document.getElementById('exitModal').remove()">No, thanks</button>
+                </div>
+            </div>
+        `;
+
+        const modal = document.createElement('div');
+        modal.innerHTML = modalHtml;
+        document.body.appendChild(modal.firstElementChild);
+
+        const closeBtn = document.querySelector('.exit-modal-close');
+        const overlay = document.getElementById('exitModal');
+
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => {
+                overlay.remove();
+                trackEvent('exit-modal', 'close');
+            });
+        }
+
+        if (overlay) {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) {
+                    overlay.remove();
+                    trackEvent('exit-modal', 'close');
+                }
+            });
+        }
+
+        trackEvent('exit-modal', 'shown');
+    }
+}
+
+/* 18. NEWSLETTER POPUP */
+function initNewsletterPopup() {
+    const popupKey = 'keshavi-newsletter-shown';
+    const alreadyShown = localStorage.getItem(popupKey);
+
+    if (alreadyShown) return;
+
+    setTimeout(() => {
+        const popupHtml = `
+            <div class="newsletter-modal-overlay" id="newsletterModal">
+                <div class="newsletter-modal-content glass-card">
+                    <button class="newsletter-close" aria-label="Close">✕</button>
+                    <h2>📚 Never Miss Updates!</h2>
+                    <p>Subscribe to get exclusive study tips, course updates, and special offers.</p>
+                    <form class="newsletter-form" onsubmit="handleNewsletterSignup(event)">
+                        <input type="email" placeholder="your@email.com" required>
+                        <button type="submit" class="btn-primary">Subscribe</button>
+                    </form>
+                    <p style="font-size: 0.8em; opacity: 0.7;">No spam, unsubscribe anytime</p>
+                </div>
+            </div>
+        `;
+
+        const popup = document.createElement('div');
+        popup.innerHTML = popupHtml;
+        document.body.appendChild(popup.firstElementChild);
+
+        const closeBtn = document.querySelector('.newsletter-close');
+        const overlay = document.getElementById('newsletterModal');
+
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => {
+                overlay.remove();
+                localStorage.setItem(popupKey, 'true');
+            });
+        }
+
+        if (overlay) {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) {
+                    overlay.remove();
+                    localStorage.setItem(popupKey, 'true');
+                }
+            });
+        }
+    }, 3000); // Show after 3 seconds
+}
+
+window.handleNewsletterSignup = function(e) {
+    e.preventDefault();
+    const email = e.target.querySelector('input[type="email"]').value;
+    
+    // Store email in localStorage
+    let subscribers = JSON.parse(localStorage.getItem('keshavi-subscribers') || '[]');
+    if (!subscribers.includes(email)) {
+        subscribers.push(email);
+        localStorage.setItem('keshavi-subscribers', JSON.stringify(subscribers));
+    }
+
+    const modal = document.getElementById('newsletterModal');
+    if (modal) {
+        modal.innerHTML = '<div class="glass-card" style="padding: 2rem; text-align: center;"><p>✓ Thanks for subscribing!</p></div>';
+    }
+
+    trackEvent('newsletter', 'signup');
+    localStorage.setItem('keshavi-newsletter-shown', 'true');
+};
+
+/* 22. REFERRAL TRACKING */
+function initReferralTracking() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const referralCode = urlParams.get('ref');
+
+    if (referralCode) {
+        let referrals = JSON.parse(localStorage.getItem('keshavi-referrals') || '{}');
+        const today = new Date().toISOString().slice(0, 10);
+
+        if (!referrals[referralCode]) {
+            referrals[referralCode] = { clicks: 0, signups: 0, lastClick: null };
+        }
+
+        referrals[referralCode].clicks++;
+        referrals[referralCode].lastClick = today;
+
+        localStorage.setItem('keshavi-referrals', JSON.stringify(referrals));
+
+        // Display referral badge
+        const badge = document.createElement('div');
+        const badgeCode = document.createElement('strong');
+        badge.className = 'referral-badge';
+        badge.append('You were referred via code: ');
+        badgeCode.textContent = referralCode;
+        badge.appendChild(badgeCode);
+        document.body.appendChild(badge);
+
+        trackEvent('referral', referralCode);
+    }
+}
+
+/* 23. PWA INSTALLATION PROMPT */
+function initPWAPrompt() {
+    let deferredPrompt;
+    const dismissKey = 'keshavi-pwa-dismiss-until';
+    const installedKey = 'keshavi-pwa-installed';
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    if (isStandalone || localStorage.getItem(installedKey) === '1') {
+        return;
+    }
+
+    const dismissUntil = Number(localStorage.getItem(dismissKey) || '0');
+    if (dismissUntil && Date.now() < dismissUntil) {
+        return;
+    }
+
+    const removePrompt = () => {
+        const existing = document.querySelector('.pwa-prompt');
+        if (existing) {
+            existing.remove();
+        }
+    };
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+
+        removePrompt();
+
+        const promptBox = document.createElement('div');
+        promptBox.className = 'pwa-prompt glass-card';
+        promptBox.innerHTML = `
+            <span>Install Keshavi Tutorial App?</span>
+            <button class="btn-primary js-pwa-install">Install</button>
+            <button class="btn-secondary js-pwa-dismiss">Later</button>
+        `;
+
+        document.body.appendChild(promptBox);
+
+        const installBtn = promptBox.querySelector('.js-pwa-install');
+        const dismissBtn = promptBox.querySelector('.js-pwa-dismiss');
+
+        installBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) {
+                removePrompt();
+                return;
+            }
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            console.log(`User response: ${outcome}`);
+            deferredPrompt = null;
+            removePrompt();
+            trackEvent('pwa', 'install');
+        });
+
+        dismissBtn.addEventListener('click', () => {
+            // Keep dismissed for 7 days across all pages.
+            localStorage.setItem(dismissKey, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+            removePrompt();
+            trackEvent('pwa', 'dismiss');
+        });
+
+        // Auto-hide if ignored, so it does not feel stuck.
+        window.setTimeout(() => {
+            if (document.body.contains(promptBox)) {
+                removePrompt();
+            }
+        }, 15000);
+    });
+
+    window.addEventListener('appinstalled', () => {
+        console.log('PWA was installed');
+        localStorage.setItem(installedKey, '1');
+        removePrompt();
+        trackEvent('pwa', 'installed');
+    });
+}
