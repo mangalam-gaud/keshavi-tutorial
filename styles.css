@@ -3292,93 +3292,6 @@ footer p {
     background: var(--bg-border);
 }
 
-/* NEWSLETTER POPUP */
-.newsletter-modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.6);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 9998;
-    animation: fadeIn 0.3s ease;
-}
-
-.newsletter-modal-content {
-    position: relative;
-    max-width: 450px;
-    padding: var(--space-xl);
-    border-radius: var(--radius-xl);
-    text-align: center;
-    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.newsletter-close {
-    position: absolute;
-    top: var(--space-md);
-    right: var(--space-md);
-    background: none;
-    border: none;
-    font-size: 1.5rem;
-    cursor: pointer;
-    color: var(--clr-text-muted);
-    transition: color var(--duration-fast) ease;
-}
-
-.newsletter-close:hover {
-    color: var(--clr-primary);
-}
-
-.newsletter-modal-content h2 {
-    margin-bottom: var(--space-sm);
-    font-size: 1.5rem;
-}
-
-.newsletter-modal-content p {
-    margin: var(--space-sm) 0;
-    color: var(--clr-text-muted);
-}
-
-.newsletter-form {
-    display: flex;
-    gap: var(--space-sm);
-    margin: var(--space-lg) 0;
-}
-
-.newsletter-form input {
-    flex: 1;
-    padding: var(--space-md);
-    border: 1px solid var(--bg-border);
-    border-radius: var(--radius-md);
-    background: var(--bg-body);
-    color: var(--clr-text);
-    font-size: 0.95rem;
-}
-
-.newsletter-form input:focus {
-    outline: none;
-    border-color: var(--clr-primary);
-}
-
-.newsletter-form button {
-    padding: var(--space-md) var(--space-lg);
-    background: var(--clr-primary);
-    color: white;
-    border: none;
-    border-radius: var(--radius-md);
-    font-weight: 600;
-    cursor: pointer;
-    transition: all var(--duration-fast) ease;
-}
-
-.newsletter-form button:hover {
-    background: var(--clr-secondary);
-    transform: scale(1.05);
-}
-
 /* REFERRAL BADGE */
 .referral-badge {
     position: fixed;
@@ -3463,10 +3376,6 @@ footer p {
         right: 10px;
         left: 10px;
         max-width: none;
-    }
-
-    .newsletter-form {
-        flex-direction: column;
     }
 
     .comparison-table {

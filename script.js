@@ -1,6 +1,6 @@
 /**
  * KESHAVI TUTORIAL V4 — CRIMSON OBSIDIAN ENGINE + 19 UPGRADES
- * Premium 3D Scroll, Analytics, FAQ, Pricing, PWA, Newsletter, Referrals & More
+ * Premium 3D Scroll, Analytics, FAQ, Pricing, PWA, Referrals & More
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -30,7 +30,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initFAQAccordion();
     initCourseComparison();
     initExitIntentModal();
-    initNewsletterPopup();
     initReferralTracking();
     initPWAPrompt();
 });
@@ -1306,74 +1305,6 @@ function initExitIntentModal() {
         trackEvent('exit-modal', 'shown');
     }
 }
-
-/* 18. NEWSLETTER POPUP */
-function initNewsletterPopup() {
-    const popupKey = 'keshavi-newsletter-shown';
-    const alreadyShown = localStorage.getItem(popupKey);
-
-    if (alreadyShown) return;
-
-    setTimeout(() => {
-        const popupHtml = `
-            <div class="newsletter-modal-overlay" id="newsletterModal">
-                <div class="newsletter-modal-content glass-card">
-                    <button class="newsletter-close" aria-label="Close">✕</button>
-                    <h2>📚 Never Miss Updates!</h2>
-                    <p>Subscribe to get exclusive study tips, course updates, and special offers.</p>
-                    <form class="newsletter-form" onsubmit="handleNewsletterSignup(event)">
-                        <input type="email" placeholder="your@email.com" required>
-                        <button type="submit" class="btn-primary">Subscribe</button>
-                    </form>
-                    <p style="font-size: 0.8em; opacity: 0.7;">No spam, unsubscribe anytime</p>
-                </div>
-            </div>
-        `;
-
-        const popup = document.createElement('div');
-        popup.innerHTML = popupHtml;
-        document.body.appendChild(popup.firstElementChild);
-
-        const closeBtn = document.querySelector('.newsletter-close');
-        const overlay = document.getElementById('newsletterModal');
-
-        if (closeBtn) {
-            closeBtn.addEventListener('click', () => {
-                overlay.remove();
-                localStorage.setItem(popupKey, 'true');
-            });
-        }
-
-        if (overlay) {
-            overlay.addEventListener('click', (e) => {
-                if (e.target === e.currentTarget) {
-                    overlay.remove();
-                    localStorage.setItem(popupKey, 'true');
-                }
-            });
-        }
-    }, 3000); // Show after 3 seconds
-}
-
-window.handleNewsletterSignup = function(e) {
-    e.preventDefault();
-    const email = e.target.querySelector('input[type="email"]').value;
-    
-    // Store email in localStorage
-    let subscribers = JSON.parse(localStorage.getItem('keshavi-subscribers') || '[]');
-    if (!subscribers.includes(email)) {
-        subscribers.push(email);
-        localStorage.setItem('keshavi-subscribers', JSON.stringify(subscribers));
-    }
-
-    const modal = document.getElementById('newsletterModal');
-    if (modal) {
-        modal.innerHTML = '<div class="glass-card" style="padding: 2rem; text-align: center;"><p>✓ Thanks for subscribing!</p></div>';
-    }
-
-    trackEvent('newsletter', 'signup');
-    localStorage.setItem('keshavi-newsletter-shown', 'true');
-};
 
 /* 22. REFERRAL TRACKING */
 function initReferralTracking() {
