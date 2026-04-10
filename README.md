@@ -1,45 +1,41 @@
 # Keshavi Tutorial Website
 
-![Static Site](https://img.shields.io/badge/site-static-blue)
-![PWA Ready](https://img.shields.io/badge/pwa-ready-success)
-![License MIT](https://img.shields.io/badge/license-MIT-green)
+[![Site: Static](https://img.shields.io/badge/site-static-blue)](#)
+[![PWA: Ready](https://img.shields.io/badge/pwa-ready-success)](#)
+[![UI: Mobile First](https://img.shields.io/badge/ui-mobile--first-orange)](#)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-Modern static website for Keshavi Tutorial built with HTML, CSS, and vanilla JavaScript.
+A modern, multi-page education website built with HTML, CSS, and vanilla JavaScript, designed for high mobile usability and fast static deployment.
 
-Live site: https://keshavi-tutorial.netlify.app/pages/index.html
+Production URL: https://keshavi-tutorial.netlify.app/pages/index.html
 
-## Quick Navigation
+## Interface Overview
 
-- [Live Entry](#live-entry)
-- [Features](#features)
-- [Project Structure](#project-structure)
-- [Local Development](#local-development)
-- [Netlify Deployment](#netlify-deployment)
-- [Security](#security)
-- [Validation](#validation)
-- [Maintenance Checklist](#maintenance-checklist)
-- [License](#license)
+| Area | What Users Get |
+|---|---|
+| Hero Experience | Animated hero reveal, typography accent, and focused CTA layout |
+| Admissions UX | Find Right Batch assistant with structured class and medium selection |
+| Contact Layer | Floating call, WhatsApp, and enquiry actions optimized for mobile |
+| Gallery UX | Folder-based gallery with lightbox, keyboard support, and swipe gestures |
+| Theme System | Persisted dark and light themes with accessible toggles |
+| Install Flow | PWA install prompts with platform-specific guidance |
 
-## Live Entry
+## Feature Matrix
 
-- Main page: `pages/index.html`
-- Production URL: `https://keshavi-tutorial.netlify.app/pages/index.html`
+| Category | Included |
+|---|---|
+| Architecture | Multi-page static site under pages |
+| Styling | Shared design system in styles.css |
+| Interaction | Shared behavior engine in script.js |
+| SEO | Canonical, Open Graph, Twitter metadata, robots, sitemap |
+| PWA | manifest.json, service-worker.js, install UX |
+| Security | Netlify headers and cache control rules in _headers |
+| QA | Static validation script for links, alt text, and duplicate IDs |
 
-## Features
-
-- Multi-page static site (`pages/`)
-- Shared global styling (`styles.css`)
-- Shared frontend interactions (`script.js`)
-- Mobile-priority floating contact controls and admissions helper
-- PWA support (`manifest.json`, `service-worker.js`)
-- SEO essentials (`sitemap.xml`, `robots.txt`)
-- Security headers for Netlify (`_headers`)
-- Gallery with folder-based image manifests and lightbox controls
-
-## Project Structure
+## Project Layout
 
 ```text
-Keshavi-Tutorial/
+Keshavi-Tutorial2/
 |-- pages/
 |   |-- index.html
 |   |-- about.html
@@ -49,15 +45,8 @@ Keshavi-Tutorial/
 |   `-- contact.html
 |
 |-- images/
-|   |-- logo.png
-|   |-- logo-pwa-180.png
-|   |-- logo-pwa-192.png
-|   |-- logo-pwa-512.png
-|   |-- insta-logo.png
-|   |-- x-logo.png
-|   |-- facebook-logo.png
-|   |-- yt-logo.png
 |   |-- classroom/
+|   |-- events/
 |   |-- students/
 |   `-- teachers/
 |
@@ -66,8 +55,9 @@ Keshavi-Tutorial/
 |-- manifest.json
 |-- service-worker.js
 |-- _headers
-|-- sitemap.xml
+|-- _redirects
 |-- robots.txt
+|-- sitemap.xml
 |-- scripts/
 |   `-- validate-site.ps1
 |-- README.md
@@ -75,63 +65,45 @@ Keshavi-Tutorial/
 `-- LICENSE
 ```
 
-## Root Code Files
+## Start Locally
 
-- `styles.css`: Global UI styling.
-- `script.js`: Shared JavaScript behavior.
-- `manifest.json`: PWA app metadata.
-- `service-worker.js`: Offline and cache strategy.
-- `_headers`: Netlify security and cache headers.
-- `sitemap.xml`: Search indexing map.
-- `robots.txt`: Crawler directives.
+1. Open this repository in VS Code.
+2. Run any static server and load pages/index.html.
+3. Validate before commit/deploy:
 
-## Local Development
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/validate-site.ps1
+```
 
-1. Open the repository in VS Code.
-2. Use a static server (for example, VS Code Live Server extension) and open `pages/index.html`.
-3. Validate before deploy:
-  - `powershell -ExecutionPolicy Bypass -File scripts/validate-site.ps1`
+## Deploy to Netlify
 
-Notes:
-- The service worker can cache assets. After significant frontend changes, increase `CACHE_NAME` in `service-worker.js`.
-- If stale UI is visible after deploy, do a hard refresh once after the new service worker activates.
-- The validator now checks HTML, `manifest.json`, `script.js`, `service-worker.js`, and gallery image references for missing local assets.
+1. Push repository to GitHub.
+2. Import project in Netlify.
+3. Use these settings:
 
-## Netlify Deployment
+```text
+Build command: (leave empty)
+Publish directory: .
+```
 
-1. Push this project to your GitHub repository.
-2. Open Netlify and click **Add new site** -> **Import an existing project**.
-3. Connect your GitHub repository.
-4. Build settings:
-  - Build command: *(leave empty for this static site)*
-  - Publish directory: `.`
-5. Deploy site.
-6. Open:
-  - `https://keshavi-tutorial.netlify.app/pages/index.html`
+4. Deploy and test production URL.
 
-## Security
+## Launch Checklist
 
-- Security and cache headers are configured in `_headers` for Netlify.
-- External links that open new tabs use `rel="noopener"`.
-- Canonical URLs and social metadata use the production domain.
+- Validation reports VALIDATION_OK.
+- Call, WhatsApp, map, and enquiry actions open correctly.
+- PWA prompt and install flow work on mobile and desktop browsers.
+- GA realtime events are visible for key conversion actions.
+- Service worker updates are visible after one hard refresh.
 
-## Maintenance Checklist
+## Maintenance Guide
 
-- Keep all new pages in `pages/`.
-- Keep all new assets in `images/`.
-- Bump cache version in `service-worker.js` after major frontend updates.
-- Update `sitemap.xml` when new public pages are added.
-- Run pre-deploy validator: `powershell -ExecutionPolicy Bypass -File scripts/validate-site.ps1`
-
-## Validation
-
-- Run full static validation before deploy:
-  - `powershell -ExecutionPolicy Bypass -File scripts/validate-site.ps1`
-- The script checks:
-  - Missing local `href/src` references in pages
-  - Missing `alt` attributes on `<img>` tags
-  - Duplicate `id` attributes per HTML page
+- Keep public pages under pages.
+- Keep new assets under images with clear folder grouping.
+- Bump CACHE_NAME in service-worker.js after major frontend changes.
+- Update sitemap.xml when adding or removing public pages.
+- Re-run validator before each release.
 
 ## License
 
-MIT License - see `LICENSE`.
+Licensed under MIT. See [LICENSE](LICENSE).

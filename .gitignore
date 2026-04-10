@@ -29,6 +29,9 @@ out/
 # Netlify / deployment local artifacts
 .netlify/
 
+# Service worker/dev state artifacts
+sw-state.json
+
 # Local reports and caches
 .cache/
 .lighthouseci/
@@ -36,6 +39,8 @@ out/
 
 # IDE/editor
 .vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 .idea/
 *.suo
 *.user
@@ -59,3 +64,8 @@ out/
 # Python cache (if local scripts are used)
 __pycache__/
 *.py[cod]
+
+# Optional package manager locks (if experimenting locally)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

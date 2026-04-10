@@ -15,7 +15,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initAdmissionsAssistant();
     initThemeSystem();
     init3DScrollReveal();
-    initNavScrollSpy();
     initNavbarShrink();
     initStatsCounter();
     initTiltCards();
@@ -35,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initExitIntentModal();
     initReferralTracking();
     initPWAPrompt();
+    initGlobalCtaTracking();
 });
 
 const EVENT_DEDUPE_WINDOW_MS = 800;
@@ -324,7 +324,7 @@ function initAdmissionsAssistant() {
             </label>
             <div class="assistant-actions">
                 <button type="button" class="btn-primary" id="assistantWhatsApp">WhatsApp Admissions</button>
-                <a class="btn-secondary" href="tel:+${phone}">Call Now</a>
+                <a class="btn-secondary" id="assistantCall" href="tel:+${phone}">Call Admissions</a>
             </div>
         </div>
     `;
@@ -337,6 +337,7 @@ function initAdmissionsAssistant() {
     const mediumField = wrapper.querySelector('#assistantMedium');
     const parentField = wrapper.querySelector('#assistantParent');
     const waBtn = wrapper.querySelector('#assistantWhatsApp');
+    const callBtn = wrapper.querySelector('#assistantCall');
     const closeBtn = wrapper.querySelector('.assistant-close');
 
     const setOpen = (nextOpen) => {
@@ -370,6 +371,12 @@ function initAdmissionsAssistant() {
         window.open(`https://wa.me/${phone}?text=${text}`, '_blank', 'noopener');
         trackEvent('admissions-assistant', 'whatsapp-submit');
     });
+
+    if (callBtn) {
+        callBtn.addEventListener('click', () => {
+            trackEvent('admissions-assistant', 'call-submit');
+        });
+    }
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && !panel.hidden) {
@@ -412,6 +419,7 @@ function initThemeSystem() {
     const desktopBtn = document.getElementById('themeToggleDesktop');
     const mobileBtn = document.getElementById('themeToggleMobile');
     const STORAGE_KEY = 'keshavi-theme';
+    const lightSchemeQuery = window.matchMedia('(prefers-color-scheme: light)');
 
     // Determine initial theme
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -421,17 +429,23 @@ function initThemeSystem() {
         theme = stored;
     } else {
         // System preference
-        theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        theme = lightSchemeQuery.matches ? 'light' : 'dark';
     }
 
     applyTheme(theme, false);
 
-    // Listen for system preference changes (only if no stored preference)
-    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+    // Listen for system preference changes (Safari < 14 uses addListener).
+    const handleSchemeChange = (e) => {
         if (!localStorage.getItem(STORAGE_KEY)) {
             applyTheme(e.matches ? 'light' : 'dark', true);
         }
-    });
+    };
+
+    if (typeof lightSchemeQuery.addEventListener === 'function') {
+        lightSchemeQuery.addEventListener('change', handleSchemeChange);
+    } else if (typeof lightSchemeQuery.addListener === 'function') {
+        lightSchemeQuery.addListener(handleSchemeChange);
+    }
 
     function toggle() {
         const current = root.getAttribute('data-theme') || 'dark';
@@ -463,6 +477,11 @@ function init3DScrollReveal() {
 
     if (!elements.length) return;
 
+    if (!('IntersectionObserver' in window)) {
+        elements.forEach((el) => el.classList.add('revealed'));
+        return;
+    }
+
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
@@ -481,37 +500,6 @@ function init3DScrollReveal() {
     });
 
     elements.forEach(el => observer.observe(el));
-}
-
-/* ================================================
-   3. NAVIGATION SCROLL SPY
-   - Highlights active section in both desktop and mobile nav
-   ================================================ */
-function initNavScrollSpy() {
-    const sections = document.querySelectorAll('section[id]');
-    const navLinks = document.querySelectorAll('[data-nav]');
-
-    if (!sections.length || !navLinks.length) return;
-
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const id = entry.target.getAttribute('id');
-                navLinks.forEach(link => {
-                    link.classList.remove('active');
-                    const href = link.getAttribute('href');
-                    if (href === `#${id}`) {
-                        link.classList.add('active');
-                    }
-                });
-            }
-        });
-    }, {
-        threshold: 0.3,
-        rootMargin: '-80px 0px -50% 0px'
-    });
-
-    sections.forEach(section => observer.observe(section));
 }
 
 /* ================================================
@@ -547,7 +535,28 @@ function initStatsCounter() {
 
     if (!counters.length) return;
 
+    // Keep timeline-based counters accurate year-over-year.
+    const currentYear = new Date().getFullYear();
+    counters.forEach((counter) => {
+        const startYearRaw = counter.getAttribute('data-start-year');
+        if (!startYearRaw) return;
+
+        const startYear = parseInt(startYearRaw, 10);
+        if (!Number.isFinite(startYear)) return;
+
+        const computedYears = Math.max(1, currentYear - startYear);
+        counter.setAttribute('data-count', String(computedYears));
+    });
+
     let animated = false;
+
+    if (!('IntersectionObserver' in window)) {
+        counters.forEach(counter => {
+            const target = parseInt(counter.getAttribute('data-count'), 10);
+            animateCounter(counter, Number.isFinite(target) ? target : 0);
+        });
+        return;
+    }
 
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -1487,6 +1496,7 @@ function initCourseComparison() {
 /* 17. EXIT INTENT MODAL */
 function initExitIntentModal() {
     let shown = false;
+    let activeOverlay = null;
 
     document.addEventListener('mouseout', (e) => {
         if (shown) return;
@@ -1497,38 +1507,75 @@ function initExitIntentModal() {
     });
 
     function showExitModal() {
+        const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const modalHtml = `
-            <div class="exit-modal-overlay" id="exitModal">
-                <div class="exit-modal-content glass-card">
+            <div class="exit-modal-overlay" id="exitModal" role="dialog" aria-modal="true" aria-labelledby="exitModalTitle" aria-describedby="exitModalDesc">
+                <div class="exit-modal-content glass-card" tabindex="-1">
                     <button class="exit-modal-close" aria-label="Close">✕</button>
-                    <h2>Wait! Special Offer Inside!</h2>
-                    <p>Join 1000+ successful students. Get <strong>10% OFF</strong> on your first month.</p>
+                    <h2 id="exitModalTitle">Wait! Special Offer Inside!</h2>
+                    <p id="exitModalDesc">Join 1000+ successful students. Get <strong>10% OFF</strong> on your first month.</p>
                     <p style="font-size: 0.9em; opacity: 0.8;">Use code: <strong>KESHAVI10</strong></p>
-                    <button class="exit-modal-btn primary" onclick="window.location.href='courses.html'">Explore Courses</button>
-                    <button class="exit-modal-btn secondary" onclick="document.getElementById('exitModal').remove()">No, thanks</button>
+                    <button class="exit-modal-btn primary js-exit-explore">Explore Courses</button>
+                    <button class="exit-modal-btn secondary js-exit-dismiss">No, thanks</button>
                 </div>
             </div>
         `;
 
         const modal = document.createElement('div');
         modal.innerHTML = modalHtml;
-        document.body.appendChild(modal.firstElementChild);
+        activeOverlay = modal.firstElementChild;
+        document.body.appendChild(activeOverlay);
 
-        const closeBtn = document.querySelector('.exit-modal-close');
-        const overlay = document.getElementById('exitModal');
+        const overlay = activeOverlay;
+        const panel = overlay.querySelector('.exit-modal-content');
+        const closeBtn = overlay.querySelector('.exit-modal-close');
+        const dismissBtn = overlay.querySelector('.js-exit-dismiss');
+        const exploreBtn = overlay.querySelector('.js-exit-explore');
+
+        const closeModal = (label) => {
+            if (!overlay.isConnected) return;
+            overlay.remove();
+            activeOverlay = null;
+            if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+                previouslyFocused.focus();
+            }
+            trackEvent('exit-modal', label);
+        };
+
+        const onOverlayKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                closeModal('close');
+            }
+        };
+
+        overlay.addEventListener('keydown', onOverlayKeyDown);
+        if (panel) {
+            panel.focus();
+        }
 
         if (closeBtn) {
             closeBtn.addEventListener('click', () => {
-                overlay.remove();
-                trackEvent('exit-modal', 'close');
+                closeModal('close');
+            });
+        }
+
+        if (dismissBtn) {
+            dismissBtn.addEventListener('click', () => {
+                closeModal('dismiss');
+            });
+        }
+
+        if (exploreBtn) {
+            exploreBtn.addEventListener('click', () => {
+                trackEvent('exit-modal', 'explore-courses');
+                window.location.href = 'courses.html';
             });
         }
 
         if (overlay) {
             overlay.addEventListener('click', (e) => {
                 if (e.target === e.currentTarget) {
-                    overlay.remove();
-                    trackEvent('exit-modal', 'close');
+                    closeModal('close');
                 }
             });
         }
@@ -1575,7 +1622,10 @@ function initPWAPrompt() {
     const installedKey = 'keshavi-pwa-installed';
     let fallbackTimer = null;
 
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    const displayModeStandalone = typeof window.matchMedia === 'function'
+        ? window.matchMedia('(display-mode: standalone)').matches
+        : false;
+    const isStandalone = displayModeStandalone || window.navigator.standalone;
     if (isStandalone || localStorage.getItem(installedKey) === '1') {
         return;
     }
@@ -1599,10 +1649,14 @@ function initPWAPrompt() {
 
         removePrompt();
 
-        const isAppleDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-        const fallbackText = isAppleDevice
-            ? 'On iPhone or iPad, open the share menu and tap Add to Home Screen.'
-            : 'Open the browser menu and choose Install app or Add to home screen.';
+        const userAgent = navigator.userAgent || '';
+        const isIOS = /iPhone|iPad|iPod/i.test(userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isMacSafari = /Macintosh/i.test(userAgent) && /Safari/i.test(userAgent) && !/Chrome|Chromium|Edg|OPR/i.test(userAgent);
+        const fallbackText = isIOS
+            ? 'On iPhone or iPad, open the Share menu and tap Add to Home Screen.'
+            : isMacSafari
+                ? 'On Safari for macOS, open File and choose Add to Dock.'
+                : 'Open the browser menu and choose Install app or Add to home screen.';
 
         const promptBox = document.createElement('div');
         promptBox.className = 'pwa-prompt glass-card';
@@ -1616,16 +1670,32 @@ function initPWAPrompt() {
                 </div>
             </div>
             <div class="pwa-prompt-actions">
+                <button class="btn-primary js-pwa-install-fallback">Install App</button>
                 <button class="btn-secondary js-pwa-dismiss">Later</button>
             </div>
         `;
 
         document.body.appendChild(promptBox);
 
+        const installFallbackBtn = promptBox.querySelector('.js-pwa-install-fallback');
         const dismissBtn = promptBox.querySelector('.js-pwa-dismiss');
 
+        installFallbackBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                trackEvent('pwa', outcome === 'accepted' ? 'install' : 'dismiss');
+                removePrompt();
+                return;
+            }
+
+            // Fallback browsers must use manual install from browser/share menu.
+            trackEvent('pwa', 'install-help');
+        });
+
         dismissBtn.addEventListener('click', () => {
-            localStorage.setItem(dismissKey, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+            localStorage.setItem(dismissKey, String(Date.now() + 3 * 24 * 60 * 60 * 1000));
             removePrompt();
             trackEvent('pwa', 'dismiss');
         });
@@ -1634,7 +1704,7 @@ function initPWAPrompt() {
             if (document.body.contains(promptBox)) {
                 removePrompt();
             }
-        }, 15000);
+        }, 30000);
     };
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -1677,15 +1747,14 @@ function initPWAPrompt() {
             }
             deferredPrompt.prompt();
             const { outcome } = await deferredPrompt.userChoice;
-            console.log(`User response: ${outcome}`);
             deferredPrompt = null;
             removePrompt();
-            trackEvent('pwa', 'install');
+            trackEvent('pwa', outcome === 'accepted' ? 'install' : 'dismiss');
         });
 
         dismissBtn.addEventListener('click', () => {
-            // Keep dismissed for 7 days across all pages.
-            localStorage.setItem(dismissKey, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+            // Keep dismissed for 3 days across all pages.
+            localStorage.setItem(dismissKey, String(Date.now() + 3 * 24 * 60 * 60 * 1000));
             removePrompt();
             trackEvent('pwa', 'dismiss');
         });
@@ -1695,7 +1764,7 @@ function initPWAPrompt() {
             if (document.body.contains(promptBox)) {
                 removePrompt();
             }
-        }, 15000);
+        }, 30000);
     });
 
     window.addEventListener('load', () => {
@@ -1703,9 +1772,33 @@ function initPWAPrompt() {
     }, { once: true });
 
     window.addEventListener('appinstalled', () => {
-        console.log('PWA was installed');
         localStorage.setItem(installedKey, '1');
         removePrompt();
         trackEvent('pwa', 'installed');
     });
+}
+
+/* 24. GLOBAL CTA TRACKING (CALL / WHATSAPP / MAP / EXPLORE COURSES) */
+function initGlobalCtaTracking() {
+    const bindClickTracking = (selector, action, label) => {
+        document.querySelectorAll(selector).forEach((node) => {
+            if (node.dataset.gtagTracked === '1') return;
+            node.dataset.gtagTracked = '1';
+            node.addEventListener('click', () => {
+                trackEvent(action, label);
+            });
+        });
+    };
+
+    // Call links everywhere except controls that already have dedicated tracking.
+    bindClickTracking('a[href^="tel:"]:not(#assistantCall):not(.quick-contact-link)', 'call', 'cta-click');
+
+    // WhatsApp links everywhere except controls that already have dedicated tracking.
+    bindClickTracking('a[href*="wa.me/"]:not(.quick-contact-link)', 'whatsapp', 'cta-click');
+
+    // Map open links from contact page and location links.
+    bindClickTracking('a[href*="google.com/maps"], a[href*="maps.google.com"]', 'map', 'open');
+
+    // Home page Explore Courses hero CTA.
+    bindClickTracking('.hero-buttons a[href="courses.html"]', 'explore-courses', 'home-hero');
 }

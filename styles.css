@@ -242,6 +242,26 @@ body::after {
     opacity: 0.08;
 }
 
+@supports not (mix-blend-mode: screen) {
+    .mouse-bg-spotlight {
+        display: none;
+    }
+}
+
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    .nav-desktop,
+    .nav-mobile,
+    .mobile-theme-toggle,
+    .glass-card,
+    .pwa-prompt,
+    .site-preloader {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: var(--bg-surface-high);
+        border: 1px solid var(--bg-border);
+    }
+}
+
 /* ===================== LAYOUT UTILITIES ===================== */
 .container {
     width: 100%;
