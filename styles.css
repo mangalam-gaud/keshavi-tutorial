@@ -791,11 +791,15 @@ main {
     left: 18px;
     bottom: 94px;
     z-index: 10001;
-    width: min(320px, calc(100vw - 32px));
+    width: fit-content;
 }
 
-.assistant-toggle {
-    width: 100%;
+.admissions-assistant .assistant-toggle {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     border: none;
     border-radius: var(--radius-pill);
     background: linear-gradient(135deg, #2f4a70, #1f3350);
@@ -803,9 +807,20 @@ main {
     font-family: var(--font-sans);
     font-weight: 800;
     letter-spacing: 0.02em;
-    padding: 10px 14px;
+    padding: 12px 16px;
     cursor: pointer;
-    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.admissions-assistant .assistant-toggle:hover {
+    transform: translateY(-4px);
+    filter: brightness(1.08);
+}
+
+.assistant-panel {
+    width: min(320px, calc(100vw - 32px));
 }
 
 .assistant-panel {
@@ -907,10 +922,14 @@ main {
     background: linear-gradient(135deg, #2f4a70, #8B0020);
     color: #fff;
     font-family: var(--font-sans);
-    font-size: 0.78rem;
+    font-size: 1.45rem;
     font-weight: 800;
     letter-spacing: 0.02em;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
     opacity: 0;
     visibility: hidden;
     transform: translateY(8px);
@@ -3216,15 +3235,14 @@ footer p {
 
     .admissions-assistant {
         left: 14px;
-        right: 14px;
-        width: auto;
-        bottom: 96px;
+        width: fit-content;
+        bottom: 196px;
         z-index: 10003;
     }
 
-    .assistant-toggle {
-        padding: 9px 12px;
-        font-size: 0.82rem;
+    .admissions-assistant .assistant-toggle {
+        padding: 12px 14px;
+        font-size: 0.84rem;
     }
 
     .assistant-panel {
@@ -3263,7 +3281,7 @@ footer p {
     .back-to-top {
         width: 56px;
         height: 56px;
-        font-size: 0.72rem;
+        font-size: 1.5rem;
     }
 }
 
