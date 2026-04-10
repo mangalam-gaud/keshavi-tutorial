@@ -3,7 +3,7 @@
  * Enables offline support and caches essential assets
  */
 
-const CACHE_NAME = 'keshavi-v9';
+const CACHE_NAME = 'keshavi-v11';
 const URLS_TO_CACHE = [
   'pages/index.html',
   'pages/about.html',
@@ -71,6 +71,7 @@ self.addEventListener('fetch', (event) => {
   const acceptsHtml = request.headers.get('accept')?.includes('text/html');
   const isDocument = request.mode === 'navigate' || acceptsHtml;
   const isCriticalAsset = request.destination === 'style' || request.destination === 'script';
+  const isImageAsset = request.destination === 'image';
 
   // Only cache GET requests
   if (request.method !== 'GET') {
@@ -96,6 +97,24 @@ self.addEventListener('fetch', (event) => {
 
   // Keep CSS/JS fresh so reload does not revert UI changes.
   if (isCriticalAsset) {
+    event.respondWith(
+      fetch(new Request(request, { cache: 'no-store' }))
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseToCache);
+            });
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Keep images updated while still supporting offline fallback.
+  if (isImageAsset) {
     event.respondWith(
       fetch(new Request(request, { cache: 'no-store' }))
         .then((networkResponse) => {

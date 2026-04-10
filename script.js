@@ -6,11 +6,13 @@
 document.addEventListener('DOMContentLoaded', () => {
     // Core Features
     initPageIdentity();
+    initAccessibilityUpgrades();
     initSeoMetadata();
     initPageEntranceTuning();
     initPreloader();
     initEnquiryCTA();
     initQuickContactCTA();
+    initAdmissionsAssistant();
     initThemeSystem();
     init3DScrollReveal();
     initNavScrollSpy();
@@ -19,6 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initTiltCards();
     initSmoothScroll();
     initScrollProgress();
+    initBackToTopControl();
     initTypingAnimation();
     initGalleryFolderBrowser();
     initMouseBgAnimation();
@@ -33,6 +36,70 @@ document.addEventListener('DOMContentLoaded', () => {
     initReferralTracking();
     initPWAPrompt();
 });
+
+const EVENT_DEDUPE_WINDOW_MS = 800;
+const EVENT_DEDUPE_TTL_MS = 5 * 60 * 1000;
+const recentEventTimestamps = new Map();
+const ANALYTICS_RETENTION_DAYS = 90;
+const ANALYTICS_KEY = 'keshavi-analytics';
+
+function isDoNotTrackEnabled() {
+    const dnt = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+    return dnt === '1' || dnt === 'yes';
+}
+
+function loadAnalyticsStore() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (err) {
+        return {};
+    }
+}
+
+function pruneOldAnalyticsBuckets(store) {
+    const cutoff = Date.now() - (ANALYTICS_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+
+    Object.keys(store).forEach((dayKey) => {
+        const bucketTime = Date.parse(`${dayKey}T00:00:00Z`);
+        if (!Number.isFinite(bucketTime) || bucketTime < cutoff) {
+            delete store[dayKey];
+        }
+    });
+}
+
+function persistAnalyticsStore(store) {
+    try {
+        localStorage.setItem(ANALYTICS_KEY, JSON.stringify(store));
+    } catch (err) {
+        // Ignore quota or storage-access errors.
+    }
+}
+
+/* ================================================
+   0.0 ACCESSIBILITY UPGRADES
+   - Injects skip link
+   - Ensures <main> has a stable target id
+   - Adds aria-current to active navigation links
+   ================================================ */
+function initAccessibilityUpgrades() {
+    const main = document.querySelector('main');
+    if (main && !main.id) {
+        main.id = 'mainContent';
+    }
+
+    if (!document.querySelector('.skip-link') && main) {
+        const skip = document.createElement('a');
+        skip.className = 'skip-link';
+        skip.href = `#${main.id}`;
+        skip.textContent = 'Skip to main content';
+        document.body.insertAdjacentElement('afterbegin', skip);
+    }
+
+    document.querySelectorAll('.nav-links a.active, .nav-mobile a.active').forEach((link) => {
+        link.setAttribute('aria-current', 'page');
+    });
+}
 
 /* ================================================
    0. PAGE IDENTITY (for page-tuned transitions)
@@ -57,14 +124,16 @@ function initPageIdentity() {
 function initSeoMetadata() {
     const canonical = document.querySelector('link[rel="canonical"]');
     const ogUrl = document.querySelector('meta[property="og:url"]');
-    const absoluteUrl = window.location.href;
+    const cleanUrl = window.location.protocol === 'file:'
+        ? window.location.href.split('#')[0].split('?')[0]
+        : `${window.location.origin}${window.location.pathname}`;
 
     if (canonical) {
-        canonical.setAttribute('href', absoluteUrl);
+        canonical.setAttribute('href', cleanUrl);
     }
 
     if (ogUrl) {
-        ogUrl.setAttribute('content', absoluteUrl);
+        ogUrl.setAttribute('content', cleanUrl);
     }
 
     document.querySelectorAll('script[type="application/ld+json"]').forEach((scriptNode) => {
@@ -72,7 +141,7 @@ function initSeoMetadata() {
             const data = JSON.parse(scriptNode.textContent || '{}');
 
             if (data && typeof data === 'object' && typeof data.url === 'string') {
-                data.url = absoluteUrl;
+                data.url = cleanUrl;
                 scriptNode.textContent = JSON.stringify(data, null, 4);
             }
         } catch (err) {
@@ -190,7 +259,11 @@ function initQuickContactCTA() {
     wrapper.className = 'quick-contact';
 
     wrapper.innerHTML = `
-        <a class="quick-contact-link whatsapp" data-channel="whatsapp" href="https://wa.me/${phone}?text=${message}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp" title="WhatsApp">💬</a>
+        <a class="quick-contact-link whatsapp" data-channel="whatsapp" href="https://wa.me/${phone}?text=${message}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp" title="WhatsApp">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path fill="currentColor" d="M12 2a10 10 0 0 0-8.69 14.95L2 22l5.2-1.28A10 10 0 1 0 12 2zm0 18a7.97 7.97 0 0 1-4.08-1.12l-.29-.17-3.09.76.82-3.01-.19-.31A8 8 0 1 1 12 20zm4.64-5.72c-.25-.13-1.48-.73-1.71-.81-.23-.08-.39-.13-.56.13-.17.25-.65.81-.8.98-.15.17-.3.19-.55.06-.25-.13-1.06-.39-2.02-1.24-.74-.66-1.24-1.47-1.39-1.72-.15-.25-.02-.39.11-.52.11-.11.25-.28.38-.42.13-.14.17-.25.25-.41.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.87-.88 2.13 0 1.26.91 2.47 1.04 2.64.13.17 1.8 2.69 4.36 3.77.61.26 1.08.41 1.45.53.61.19 1.16.16 1.6.1.49-.07 1.53-.6 1.74-1.18.21-.58.21-1.08.15-1.18-.06-.1-.23-.16-.48-.28z"/>
+            </svg>
+        </a>
         <a class="quick-contact-link call" data-channel="call" href="tel:+${phone}" aria-label="Call us" title="Call">📞</a>
     `;
 
@@ -200,6 +273,109 @@ function initQuickContactCTA() {
         link.addEventListener('click', () => {
             trackContactEvent(link.getAttribute('data-channel'));
         });
+    });
+}
+
+/* ================================================
+   ADMISSIONS ASSISTANT WIDGET
+   - One-tap parent guidance flow
+   - Prefilled WhatsApp admissions message
+   ================================================ */
+function initAdmissionsAssistant() {
+    if (document.querySelector('.admissions-assistant')) return;
+
+    const phone = '918779756160';
+    const wrapper = document.createElement('aside');
+    wrapper.className = 'admissions-assistant';
+    wrapper.setAttribute('aria-label', 'Admissions assistant');
+
+    wrapper.innerHTML = `
+        <button type="button" class="assistant-toggle" aria-expanded="false" aria-controls="assistantPanel">
+            Find Right Batch
+        </button>
+        <div class="assistant-panel" id="assistantPanel" hidden>
+            <button type="button" class="assistant-close" aria-label="Close admissions panel">×</button>
+            <p class="assistant-label">Admissions Assistant</p>
+            <h3>Get a Quick Batch Suggestion</h3>
+            <p class="assistant-copy">Share basic details and message our admissions team instantly.</p>
+            <label>
+                Student Class
+                <select class="assistant-field" id="assistantClass">
+                    <option value="">Select class</option>
+                    <option value="Junior KG - Class 4">Junior KG - Class 4</option>
+                    <option value="Class 5 - Class 8">Class 5 - Class 8</option>
+                    <option value="Class 9 - Class 10">Class 9 - Class 10</option>
+                    <option value="Class 11 - 12 Commerce (With IT)">Class 11 - 12 Commerce (With IT)</option>
+                    <option value="Class 11 - 12 Commerce (Without IT)">Class 11 - 12 Commerce (Without IT)</option>
+                </select>
+            </label>
+            <label>
+                Medium
+                <select class="assistant-field" id="assistantMedium">
+                    <option value="">Select medium</option>
+                    <option value="English">English</option>
+                    <option value="Hindi">Hindi</option>
+                    <option value="Semi-English">Semi-English</option>
+                </select>
+            </label>
+            <label>
+                Parent Name (Optional)
+                <input class="assistant-field" id="assistantParent" type="text" maxlength="60" placeholder="Enter parent name">
+            </label>
+            <div class="assistant-actions">
+                <button type="button" class="btn-primary" id="assistantWhatsApp">WhatsApp Admissions</button>
+                <a class="btn-secondary" href="tel:+${phone}">Call Now</a>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(wrapper);
+
+    const toggle = wrapper.querySelector('.assistant-toggle');
+    const panel = wrapper.querySelector('#assistantPanel');
+    const classField = wrapper.querySelector('#assistantClass');
+    const mediumField = wrapper.querySelector('#assistantMedium');
+    const parentField = wrapper.querySelector('#assistantParent');
+    const waBtn = wrapper.querySelector('#assistantWhatsApp');
+    const closeBtn = wrapper.querySelector('.assistant-close');
+
+    const setOpen = (nextOpen) => {
+        panel.hidden = !nextOpen;
+        toggle.setAttribute('aria-expanded', String(nextOpen));
+        wrapper.classList.toggle('is-open', nextOpen);
+    };
+
+    toggle.addEventListener('click', () => {
+        const willOpen = panel.hidden;
+        setOpen(willOpen);
+        trackEvent('admissions-assistant', willOpen ? 'open' : 'close');
+    });
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            setOpen(false);
+            trackEvent('admissions-assistant', 'close');
+        });
+    }
+
+    waBtn.addEventListener('click', () => {
+        const studentClass = (classField.value || 'Not selected').trim();
+        const medium = (mediumField.value || 'Not selected').trim();
+        const parent = (parentField.value || 'Parent').trim() || 'Parent';
+
+        const text = encodeURIComponent(
+            `Hello Keshavi Tutorial, this is ${parent}.\nI need admissions guidance.\nStudent class: ${studentClass}.\nPreferred medium: ${medium}.\nPlease suggest the best batch and timings.`
+        );
+
+        window.open(`https://wa.me/${phone}?text=${text}`, '_blank', 'noopener');
+        trackEvent('admissions-assistant', 'whatsapp-submit');
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !panel.hidden) {
+            setOpen(false);
+            trackEvent('admissions-assistant', 'escape-close');
+        }
     });
 }
 
@@ -990,23 +1166,21 @@ async function initGalleryFolderBrowser() {
 
 /* 12. GOOGLE ANALYTICS */
 function initGoogleAnalytics() {
-    // GA tracking: stores pageview and events in localStorage for analysis
-    const trackingKey = 'keshavi-analytics';
-    const today = new Date().toISOString().slice(0, 10);
-    
-    let analytics = {};
-    try {
-        analytics = JSON.parse(localStorage.getItem(trackingKey) || '{}');
-    } catch (err) {
-        analytics = {};
+    if (isDoNotTrackEnabled()) {
+        return;
     }
+
+    // GA tracking: stores pageview and events in localStorage for analysis
+    const today = new Date().toISOString().slice(0, 10);
+    const analytics = loadAnalyticsStore();
+    pruneOldAnalyticsBuckets(analytics);
 
     if (!analytics[today]) {
         analytics[today] = { pageviews: 0, events: {} };
     }
 
     analytics[today].pageviews = (analytics[today].pageviews || 0) + 1;
-    localStorage.setItem(trackingKey, JSON.stringify(analytics));
+    persistAnalyticsStore(analytics);
 
     const gaMeta = document.querySelector('meta[name="ga-measurement-id"]');
     const gaId = gaMeta ? gaMeta.getAttribute('content').trim() : '';
@@ -1029,31 +1203,50 @@ function initGoogleAnalytics() {
 }
 
 function trackEvent(action, label) {
-    const trackingKey = 'keshavi-analytics';
-    const today = new Date().toISOString().slice(0, 10);
-    
-    let analytics = {};
-    try {
-        analytics = JSON.parse(localStorage.getItem(trackingKey) || '{}');
-    } catch (err) {
-        analytics = {};
+    if (isDoNotTrackEnabled()) {
+        return;
     }
+
+    const safeAction = String(action || 'unknown');
+    const safeLabel = String(label || '');
+    const dedupeKey = `${safeAction}::${safeLabel}`;
+    const now = Date.now();
+    const previous = recentEventTimestamps.get(dedupeKey) || 0;
+
+    // Prevent accidental rapid-fire duplicate event tracking on repeated taps.
+    if (now - previous < EVENT_DEDUPE_WINDOW_MS) {
+        return;
+    }
+
+    recentEventTimestamps.set(dedupeKey, now);
+
+    if (recentEventTimestamps.size > 200) {
+        for (const [key, timestamp] of recentEventTimestamps.entries()) {
+            if (now - timestamp > EVENT_DEDUPE_TTL_MS) {
+                recentEventTimestamps.delete(key);
+            }
+        }
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const analytics = loadAnalyticsStore();
+    pruneOldAnalyticsBuckets(analytics);
 
     if (!analytics[today]) {
         analytics[today] = { pageviews: 0, events: {} };
     }
 
-    if (!analytics[today].events[action]) {
-        analytics[today].events[action] = 0;
+    if (!analytics[today].events[safeAction]) {
+        analytics[today].events[safeAction] = 0;
     }
 
-    analytics[today].events[action]++;
-    localStorage.setItem(trackingKey, JSON.stringify(analytics));
+    analytics[today].events[safeAction]++;
+    persistAnalyticsStore(analytics);
 
     if (typeof window.gtag === 'function') {
-        window.gtag('event', action, {
+        window.gtag('event', safeAction, {
             event_category: 'engagement',
-            event_label: label || ''
+            event_label: safeLabel
         });
     }
 }
@@ -1070,15 +1263,53 @@ function initServiceWorker() {
     }, { once: true });
 }
 
+/* 12.5 BACK TO TOP BUTTON */
+function initBackToTopControl() {
+    if (document.getElementById('backToTop')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'backToTop';
+    btn.className = 'back-to-top';
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Back to top');
+    btn.textContent = '↑';
+
+    btn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        trackEvent('back-to-top', 'click');
+    });
+
+    document.body.appendChild(btn);
+
+    const toggle = () => {
+        const shouldShow = window.scrollY > 500;
+        btn.classList.toggle('visible', shouldShow);
+    };
+
+    window.addEventListener('scroll', toggle, { passive: true });
+    toggle();
+}
+
 /* 13. LAZY LOADING IMAGES */
 function initLazyLoadingImages() {
     const allImages = document.querySelectorAll('img');
     allImages.forEach((img) => {
+        const isCriticalBrandImage = img.closest('.nav-logo, .mobile-logo, .footer-logo') || img.closest('header');
+
         if (!img.hasAttribute('loading')) {
-            img.setAttribute('loading', 'lazy');
+            img.setAttribute('loading', isCriticalBrandImage ? 'eager' : 'lazy');
         }
         if (!img.hasAttribute('decoding')) {
             img.setAttribute('decoding', 'async');
+        }
+        if (!img.hasAttribute('fetchpriority') && isCriticalBrandImage) {
+            img.setAttribute('fetchpriority', 'high');
+        }
+    });
+
+    document.querySelectorAll('iframe').forEach((frame) => {
+        if (!frame.hasAttribute('loading')) {
+            frame.setAttribute('loading', 'lazy');
         }
     });
 
@@ -1342,6 +1573,7 @@ function initPWAPrompt() {
     let deferredPrompt;
     const dismissKey = 'keshavi-pwa-dismiss-until';
     const installedKey = 'keshavi-pwa-installed';
+    let fallbackTimer = null;
 
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
     if (isStandalone || localStorage.getItem(installedKey) === '1') {
@@ -1360,18 +1592,77 @@ function initPWAPrompt() {
         }
     };
 
+    const showFallbackPrompt = () => {
+        if (deferredPrompt || document.querySelector('.pwa-prompt')) {
+            return;
+        }
+
+        removePrompt();
+
+        const isAppleDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+        const fallbackText = isAppleDevice
+            ? 'On iPhone or iPad, open the share menu and tap Add to Home Screen.'
+            : 'Open the browser menu and choose Install app or Add to home screen.';
+
+        const promptBox = document.createElement('div');
+        promptBox.className = 'pwa-prompt glass-card';
+        promptBox.innerHTML = `
+            <div class="pwa-prompt-head">
+                <div class="pwa-prompt-icon" aria-hidden="true">📲</div>
+                <div class="pwa-prompt-copy-wrap">
+                    <span class="pwa-prompt-kicker">Install App</span>
+                    <strong>Keshavi Tutorial</strong>
+                    <span>${fallbackText}</span>
+                </div>
+            </div>
+            <div class="pwa-prompt-actions">
+                <button class="btn-secondary js-pwa-dismiss">Later</button>
+            </div>
+        `;
+
+        document.body.appendChild(promptBox);
+
+        const dismissBtn = promptBox.querySelector('.js-pwa-dismiss');
+
+        dismissBtn.addEventListener('click', () => {
+            localStorage.setItem(dismissKey, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+            removePrompt();
+            trackEvent('pwa', 'dismiss');
+        });
+
+        window.setTimeout(() => {
+            if (document.body.contains(promptBox)) {
+                removePrompt();
+            }
+        }, 15000);
+    };
+
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
+
+        if (fallbackTimer) {
+            window.clearTimeout(fallbackTimer);
+            fallbackTimer = null;
+        }
 
         removePrompt();
 
         const promptBox = document.createElement('div');
         promptBox.className = 'pwa-prompt glass-card';
         promptBox.innerHTML = `
-            <span>Install Keshavi Tutorial App?</span>
-            <button class="btn-primary js-pwa-install">Install</button>
-            <button class="btn-secondary js-pwa-dismiss">Later</button>
+            <div class="pwa-prompt-head">
+                <div class="pwa-prompt-icon" aria-hidden="true">📲</div>
+                <div class="pwa-prompt-copy-wrap">
+                    <span class="pwa-prompt-kicker">Install App</span>
+                    <strong>Keshavi Tutorial</strong>
+                    <span>One tap launch from home screen.</span>
+                </div>
+            </div>
+            <div class="pwa-prompt-actions">
+                <button class="btn-primary js-pwa-install">Install now</button>
+                <button class="btn-secondary js-pwa-dismiss">Later</button>
+            </div>
         `;
 
         document.body.appendChild(promptBox);
@@ -1406,6 +1697,10 @@ function initPWAPrompt() {
             }
         }, 15000);
     });
+
+    window.addEventListener('load', () => {
+        fallbackTimer = window.setTimeout(showFallbackPrompt, 3500);
+    }, { once: true });
 
     window.addEventListener('appinstalled', () => {
         console.log('PWA was installed');

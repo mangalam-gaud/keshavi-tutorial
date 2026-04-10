@@ -6,6 +6,7 @@ Desktop.ini
 
 # Logs
 *.log
+*.pid
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -44,9 +45,16 @@ out/
 # Temporary files
 *.tmp
 *.temp
+*.bak
+*.orig
+*.rej
 *.swp
 *.swo
 *~
+
+# Local shell/editor history
+.history/
+.tmp/
 
 # Python cache (if local scripts are used)
 __pycache__/

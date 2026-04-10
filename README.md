@@ -13,8 +13,10 @@ Live site: https://keshavi-tutorial.netlify.app/pages/index.html
 - [Live Entry](#live-entry)
 - [Features](#features)
 - [Project Structure](#project-structure)
+- [Local Development](#local-development)
 - [Netlify Deployment](#netlify-deployment)
 - [Security](#security)
+- [Validation](#validation)
 - [Maintenance Checklist](#maintenance-checklist)
 - [License](#license)
 
@@ -28,6 +30,7 @@ Live site: https://keshavi-tutorial.netlify.app/pages/index.html
 - Multi-page static site (`pages/`)
 - Shared global styling (`styles.css`)
 - Shared frontend interactions (`script.js`)
+- Mobile-priority floating contact controls and admissions helper
 - PWA support (`manifest.json`, `service-worker.js`)
 - SEO essentials (`sitemap.xml`, `robots.txt`)
 - Security headers for Netlify (`_headers`)
@@ -36,7 +39,7 @@ Live site: https://keshavi-tutorial.netlify.app/pages/index.html
 ## Project Structure
 
 ```text
-4th Web/
+Keshavi-Tutorial/
 |-- pages/
 |   |-- index.html
 |   |-- about.html
@@ -65,6 +68,8 @@ Live site: https://keshavi-tutorial.netlify.app/pages/index.html
 |-- _headers
 |-- sitemap.xml
 |-- robots.txt
+|-- scripts/
+|   `-- validate-site.ps1
 |-- README.md
 |-- .gitignore
 `-- LICENSE
@@ -79,6 +84,18 @@ Live site: https://keshavi-tutorial.netlify.app/pages/index.html
 - `_headers`: Netlify security and cache headers.
 - `sitemap.xml`: Search indexing map.
 - `robots.txt`: Crawler directives.
+
+## Local Development
+
+1. Open the repository in VS Code.
+2. Use a static server (for example, VS Code Live Server extension) and open `pages/index.html`.
+3. Validate before deploy:
+  - `powershell -ExecutionPolicy Bypass -File scripts/validate-site.ps1`
+
+Notes:
+- The service worker can cache assets. After significant frontend changes, increase `CACHE_NAME` in `service-worker.js`.
+- If stale UI is visible after deploy, do a hard refresh once after the new service worker activates.
+- The validator now checks HTML, `manifest.json`, `script.js`, `service-worker.js`, and gallery image references for missing local assets.
 
 ## Netlify Deployment
 
@@ -104,6 +121,16 @@ Live site: https://keshavi-tutorial.netlify.app/pages/index.html
 - Keep all new assets in `images/`.
 - Bump cache version in `service-worker.js` after major frontend updates.
 - Update `sitemap.xml` when new public pages are added.
+- Run pre-deploy validator: `powershell -ExecutionPolicy Bypass -File scripts/validate-site.ps1`
+
+## Validation
+
+- Run full static validation before deploy:
+  - `powershell -ExecutionPolicy Bypass -File scripts/validate-site.ps1`
+- The script checks:
+  - Missing local `href/src` references in pages
+  - Missing `alt` attributes on `<img>` tags
+  - Duplicate `id` attributes per HTML page
 
 ## License
 
