@@ -7,7 +7,7 @@
 
 A modern, multi-page education website built with HTML, CSS, and vanilla JavaScript, designed for high mobile usability and fast static deployment.
 
-Production URL: https://keshavi-tutorial.netlify.app/pages/index.html
+Production URL: https://keshavi-tutorial.netlify.app
 
 ## Interface Overview
 
